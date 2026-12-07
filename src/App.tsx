@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import {
-  ArrowDownToLine, ArrowLeft, ArrowRight, CalendarDays, Check, CheckCircle2,
-  ChevronRight, Circle, Clock3, Compass, MapPin, Menu, Plus, Search, Sparkles,
+  ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCircle2,
+  ChevronRight, Circle, Clock3, Compass, MapPin, Plus, Search, Sparkles,
   Trash2, X
 } from 'lucide-react'
 
@@ -92,7 +93,7 @@ function exportCalendar(task: Task) {
   link.href = url
   link.download = task.title.trim().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() + '.ics'
   link.click()
-  URL.revokeObjectURL(url)
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function mapsUrl(query: string) {
@@ -182,8 +183,6 @@ function App() {
     setToast('In Safari, tap Share, then Add to Home Screen')
   }
 
-  const tabTitle = tab === 'today' ? 'Today' : tab === 'plan' ? 'Plan' : 'Places'
-
   return (
     <div className="app-shell">
       <div className="ambient ambient-one" />
@@ -237,7 +236,7 @@ function App() {
             </div>
 
             <TaskList tasks={todayTasks} onToggle={toggleTask} onDelete={removeTask} onCalendar={exportCalendar} emptyTitle="A clear start" emptyCopy="Add one thing you want to make time for today." />
-            <div className="privacy-note"><span className="privacy-dot" /> Your tasks are saved privately on this device.</div>
+            <div className="privacy-note"><span className="privacy-dot" /> Your tasks stay in this browser on this device.</div>
           </section>
         )}
 
@@ -289,7 +288,7 @@ function App() {
                 <div className="map-place place-two"><span>☕</span></div>
                 <div className="map-pin"><MapPin size={21} fill="currentColor" /></div>
                 <div className="map-label">Hyderabad</div>
-                <div className="map-caption"><Compass size={14} /> MAPS OPENS ON YOUR DEVICE</div>
+                <div className="map-caption"><Compass size={14} /> MAP PREVIEW · LIVE MAP OPENS ON YOUR DEVICE</div>
               </div>
               <div className="map-footer">
                 <div><strong>Explore nearby</strong><p>Directions open in Apple Maps.</p></div>
@@ -329,8 +328,7 @@ function groupTasks(tasks: Task[]) {
     return a.dueAt.localeCompare(b.dueAt)
   })
   sorted.forEach(task => {
-    const due = taskDate(task)
-    const label = due ? formatDate(task.dueAt!) : 'Anytime'
+    const label = task.dueAt ? formatDate(task.dueAt) : 'Anytime'
     groups.set(label, [...(groups.get(label) ?? []), task])
   })
   return [...groups.entries()].map(([label, groupTasks]) => ({ label, tasks: groupTasks }))
@@ -363,7 +361,7 @@ function TaskList({
             </div>
           </div>
           <div className="task-actions">
-            <button className="task-action" onClick={() => onCalendar(task)} aria-label="Export to Apple Calendar"><CalendarDays size={17} /></button>
+            {task.dueAt && <button className="task-action" onClick={() => onCalendar(task)} aria-label="Export to Apple Calendar"><CalendarDays size={17} /></button>}
             <button className="task-action delete-action" onClick={() => onDelete(task.id)} aria-label="Delete task"><Trash2 size={16} /></button>
           </div>
         </article>
@@ -381,7 +379,7 @@ function EmptyState({ title, copy, compact = false }: { title: string; copy: str
   )
 }
 
-function NavButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+function NavButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: ReactNode; label: string }) {
   return <button className={'nav-item' + (active ? ' nav-active' : '')} onClick={onClick}>{icon}<span>{label}</span></button>
 }
 
