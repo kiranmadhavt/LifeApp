@@ -13,6 +13,7 @@
 	<key>UILaunchScreen</key><dict/>
 	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
 	<key>NSCalendarsFullAccessUsageDescription</key><string>LifeApp uses your calendar only when you choose to add a plan item to it.</string>
+	<key>NSHealthShareUsageDescription</key><string>LifeApp reads today's steps, active energy, and exercise time to show your activity summary. This data stays on your iPhone.</string>
 </dict>
 </plist>
 

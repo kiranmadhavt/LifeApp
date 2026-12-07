@@ -24,3 +24,11 @@ The workflow builds the app for the iOS Simulator and uploads a 14-day artifact.
 
 The repository is public for now. Keep personal data and signing credentials out of commits.
 
+## Phase 2: private activity summary
+
+- The Today screen can request read-only access to today's step count, active energy, and exercise time from Apple Health.
+- HealthKit values are queried on the iPhone and held in memory for display. LifeApp does not upload or write these values.
+- The Health summary is optional. Tasks and reminders continue to work when HealthKit is unavailable or access is not granted.
+- HealthKit intentionally does not tell apps whether read access was denied. Empty or zero totals can mean there are no records or access is off; check the Health app's permissions and today's records.
+- Phase 2 requires an iPhone to validate actual Health data. The existing GitHub Actions workflow builds a Simulator artifact only.
+

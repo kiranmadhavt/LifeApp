@@ -33,6 +33,7 @@ struct HomeView: View {
                         summaryCard(title: "To do", value: "\(store.todayTasks.filter { !$0.isComplete }.count)", icon: "circle.grid.2x2")
                         summaryCard(title: "Done", value: "\(store.todayTasks.filter(\.isComplete).count)", icon: "checkmark.circle")
                     }
+                    HealthActivityCard()
                     HStack {
                         Text("Your day").font(.title2.bold())
                         Spacer()
