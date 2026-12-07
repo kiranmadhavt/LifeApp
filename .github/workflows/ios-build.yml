@@ -1,0 +1,36 @@
+name: iOS simulator build
+
+on:
+  push:
+    branches: [main, phase-1]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iPhone Simulator
+        run: >-
+          xcodebuild -project LifeApp.xcodeproj -scheme LifeApp
+          -sdk iphonesimulator -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build
+      - name: Package simulator app
+        run: |
+          mkdir -p artifacts
+          APP_PATH=$(find "$HOME/Library/Developer/Xcode/DerivedData" -path '*/Build/Products/Debug-iphonesimulator/LifeApp.app' -print -quit)
+          test -n "$APP_PATH"
+          ditto "$APP_PATH" artifacts/LifeApp-Simulator.app
+          ditto -c -k --sequesterRsrc --keepParent artifacts/LifeApp-Simulator.app LifeApp-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LifeApp-iOS-Simulator
+          path: LifeApp-Simulator.zip
+          retention-days: 14
+
