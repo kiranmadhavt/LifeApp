@@ -1,0 +1,62 @@
+name: Unsigned iOS device IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  device-build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build unsigned iPhone application
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project LifeApp.xcodeproj -scheme LifeApp \
+            -sdk iphoneos -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/lifeapp-derived" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package and verify artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/lifeapp-derived/Build/Products/Release-iphoneos/LifeApp.app"
+          test -d "$app"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          test -f "$app/$executable"
+          lipo -verify_arch arm64 "$app/$executable"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist")" = iPhoneOS
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = "$GITHUB_RUN_NUMBER"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" artifact
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/LifeApp.app"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/artifact/LifeApp-unsigned.ipa" Payload)
+          unzip -tq artifact/LifeApp-unsigned.ipa
+          (cd artifact && shasum -a 256 LifeApp-unsigned.ipa > SHA256SUMS.txt && shasum -a 256 -c SHA256SUMS.txt)
+          {
+            printf 'Source commit: %s\n' "$(git rev-parse HEAD)"
+            printf 'Build number: %s\n' "$GITHUB_RUN_NUMBER"
+            printf 'Version: %s\n' "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
+            printf 'Bundle identifier: %s\n' "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+            printf 'Xcode:\n'
+            xcodebuild -version
+            printf 'Signing: unsigned; requires compatible signing and provisioning before installation.\n'
+          } > artifact/BUILD-INFO.txt
+          cat artifact/BUILD-INFO.txt
+          cat artifact/SHA256SUMS.txt
+      - name: Upload unsigned device artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: LifeApp-unsigned-ios-${{ github.run_number }}
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 14
