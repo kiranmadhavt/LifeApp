@@ -2,6 +2,8 @@ name: Unsigned iOS device IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [phase-0-device-build]
 
 permissions:
   contents: read
